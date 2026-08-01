@@ -41,6 +41,15 @@ consteval bool is_registerable_entity(std::meta::info entity) {
            std::meta::is_type(entity);
 }
 
+template <std::meta::info EntityRefl>
+std::string reflected_lookup_name() {
+#if defined(__clang__)
+    return qualified_name_of(EntityRefl);
+#else
+    return std::string(std::meta::display_string_of(EntityRefl));
+#endif
+}
+
 class Registry {
 public:
     using EntityVariant = std::variant<Type,
@@ -151,7 +160,13 @@ private:
         if constexpr (std::meta::is_fundamental_type(TypeRefl) || 
                       std::meta::is_enum_type(TypeRefl) ||
                       std::meta::is_class_type(TypeRefl)) {
-            std::string name(std::meta::display_string_of(canonicalize_type(TypeRefl)));
+            std::string name;
+            if constexpr (std::meta::is_enum_type(TypeRefl) ||
+                          std::meta::is_class_type(TypeRefl)) {
+                name = reflected_lookup_name<canonicalize_type(TypeRefl)>();
+            } else {
+                name = std::meta::display_string_of(canonicalize_type(TypeRefl));
+            }
             if (!name.empty()) {
                 top_level_entities_.emplace(std::move(name), id);
             }
@@ -233,7 +248,8 @@ private:
         func.set_thunk(cmm::detail::create_thunk<FuncRefl>());
 
         entity_registry_.emplace(id, std::move(func));
-        top_level_entities_.insert_or_assign(std::string(std::meta::identifier_of(FuncRefl)), id);
+        top_level_entities_.insert_or_assign(
+            reflected_lookup_name<FuncRefl>(), id);
         return cmm::Error::Success;
     }
 
@@ -259,7 +275,11 @@ private:
         constexpr std::meta::info p_decayed_refl = std::meta::remove_cvref(p_type_refl);
         cmm::info p_decayed_id = ensure_type_registered<p_decayed_refl>();
 
-        cmm::info p_id = cmm::detail::hash_entity(ParamRefl);
+        // Parameter reflections do not expose their owning function through
+        // parent_of in every implementation. Derive the ID from the already
+        // unique function ID and ordinal instead.
+        cmm::info p_id = cmm::detail::hash_integer(
+            idx, cmm::detail::hash_string("parameter", func_id));
         std::string_view p_name;
         if constexpr (std::meta::has_identifier(ParamRefl)) {
             p_name = std::meta::identifier_of(ParamRefl);
@@ -294,7 +314,8 @@ private:
         var.set_setter_thunk(&cmm::detail::StaticThunks<VarT>::set);
 
         entity_registry_.emplace(var_id, std::move(var));
-        top_level_entities_.insert_or_assign(std::string(std::meta::identifier_of(VarRefl)), var_id);
+        top_level_entities_.insert_or_assign(
+            reflected_lookup_name<VarRefl>(), var_id);
         return cmm::Error::Success;
     }
 
@@ -323,7 +344,8 @@ private:
             e.add_enumerator(enumerator_name, static_cast<std::int64_t>(val), enumerator_id);
         }
         
-        top_level_entities_.insert_or_assign(std::string(std::meta::display_string_of(EnumRefl)), enum_id);
+        top_level_entities_.insert_or_assign(
+            reflected_lookup_name<EnumRefl>(), enum_id);
         return cmm::Error::Success;
     }
 
@@ -419,7 +441,8 @@ private:
         }
 
         entity_registry_.insert_or_assign(class_id, std::move(cls));
-        top_level_entities_.insert_or_assign(std::string(std::meta::display_string_of(ClassRefl)), class_id);
+        top_level_entities_.insert_or_assign(
+            reflected_lookup_name<ClassRefl>(), class_id);
         
         return cmm::Error::Success;
     }

@@ -102,9 +102,8 @@ public:
 
     template <typename T>
     static Value ref(T& val) {
-        using Decayed = std::decay_t<T>;
         Value v;
-        v.type_id_ = cmm::detail::hash_entity(^^Decayed);
+        v.type_id_ = cmm::detail::hash_entity(^^std::decay_t<T>);
         v.policy_ = Policy::MutRef;
         v.data_ = static_cast<void*>(std::addressof(val));
         v.ops_ = &detail::ref_ops;
@@ -113,9 +112,8 @@ public:
 
     template <typename T>
     static Value cref(const T& val) {
-        using Decayed = std::decay_t<T>;
         Value v;
-        v.type_id_ = cmm::detail::hash_entity(^^Decayed);
+        v.type_id_ = cmm::detail::hash_entity(^^std::decay_t<T>);
         v.policy_ = Policy::ConstRef;
         v.data_ = const_cast<void*>(static_cast<const void*>(std::addressof(val)));
         v.ops_ = &detail::ref_ops;

@@ -1,5 +1,3 @@
-//g++-16 -std=c++26 -freflection -fno-exceptions -fno-rtti -I include basic_usage.cpp -o basic_usage
-
 #include <array>
 #include <iostream>
 #include <string>
@@ -30,7 +28,7 @@ namespace name1 {
         Player(std::string name, int level) : name_(name), level_(level) {}
     private:
         std::string name_;
-        int level_;
+        [[maybe_unused]] int level_;
     };
 }
 
@@ -40,7 +38,7 @@ namespace name2 {
         Player(std::string name, int level) : name_(name), level_(level) {}
     private:
         std::string name_;
-        int level_;
+        [[maybe_unused]] int level_;
     };
 }
 
@@ -69,7 +67,7 @@ private:
     [[=cmm::reflectable]] int age_;
     
     // Unannotated member won't be registered
-    int cache_hash_ = 0; 
+    [[maybe_unused]] int cache_hash_ = 0;
 };
 
 void random_function() {
@@ -85,17 +83,30 @@ struct random_struct {
 Testing different reflection queries / capabilities
 */
 
-void test_top_level_lookup() {
+bool test_top_level_lookup() {
     std::cout << "\nTest 1: String Lookup & Type Info\n";
     
     cmm::info p_id = cmm::reflect_name("Player");
     cmm::info int_id = cmm::reflect_name("int");
+    cmm::info name1_player_id = cmm::reflect_name("name1::Player");
+    cmm::info name2_player_id = cmm::reflect_name("name2::Player");
+
+    if (p_id == cmm::invalid_info ||
+        name1_player_id == cmm::invalid_info ||
+        name2_player_id == cmm::invalid_info ||
+        p_id == name1_player_id ||
+        p_id == name2_player_id ||
+        name1_player_id == name2_player_id) {
+        std::cerr << "Qualified type lookup failed\n";
+        return false;
+    }
 
     std::cout << "Player ID valid: " << (p_id != cmm::invalid_info) << "\n";
     std::cout << "Player is class: " << cmm::is_class_type(p_id) << "\n";
     std::cout << "Player size: " << cmm::size_of(p_id) << "\n";
     std::cout << "'int' size: " << cmm::size_of(int_id) << "\n";
     std::cout << "'int' is integral: " << cmm::is_integral_type(int_id) << "\n";
+    return true;
 }
 
 void test_dynamic_instantiation_and_invocation() {
@@ -262,7 +273,7 @@ int main() {
     cmm::register_rrefl<^^PlayerStatus>();
     cmm::register_rrefl<^^g_max_players>();
 
-    test_top_level_lookup();
+    if (!test_top_level_lookup()) return 1;
     test_dynamic_instantiation_and_invocation();
     test_property_iteration();
     test_global_variables_and_functions();

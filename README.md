@@ -104,17 +104,36 @@ int main() {
 ```
 
 ## Build Example
-To build and run the example code, run the following:
+The [Bloomberg Clang/P2996 fork](https://github.com/bloomberg/clang-p2996)
+must be used with the libc++ built from the same source tree. To keep it
+separate from the system compiler, the example below names it
+`clang++-p2996`:
 
-```
-CXX=g++-16 cmake -B build
+```sh
+CXX=/path/to/clang++-p2996 cmake -B build
 cmake --build build
 ./build/bin/basic_usage
 ```
 
+GCC 16 remains supported as well:
+
+```sh
+CXX=g++-16 cmake -B build-gcc
+cmake --build build-gcc
+./build-gcc/bin/basic_usage
+```
+
+CMake selects `-freflection-latest` for Clang/P2996 and `-freflection` for
+GCC. Configuration fails early with an explanatory error when the selected
+compiler or standard library lacks the required reflection and annotation
+features.
+
 ## Important Usage Notes
 
-- Currently requires GCC 16.1 with the -freflection flag (the experimental Clang version may lead to hash collisions right now)
+- Requires GCC 16.1+ or the experimental Bloomberg Clang/P2996 fork with its
+  matching libc++ (stock Clang does not provide the required reflection
+  implementation)
+- Clang/P2996 is experimental and should not be used for production artifacts
 - Callers are responsible for manually deleting instances created via dynamic constructor invocations
 - Standard library containers and complex generic types are not natively supported by the reflection registry yet
 - Free function overloads sharing the same identifier are not automatically disambiguated
